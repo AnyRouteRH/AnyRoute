@@ -1,7 +1,7 @@
 import { createPublicKey, verify } from "node:crypto";
 import type { Ctx } from "../context.ts";
 import type { ProviderRow } from "../catalog/catalog.ts";
-import { jcs, bodyHash } from "../providers/aci.ts";
+import { acceleratorClaim, jcs, bodyHash } from "../providers/aci.ts";
 import { boundedJson, providerFetch } from "../providers/network.ts";
 import { openProviderHeaders } from "../providers/headers.ts";
 import { decrypt } from "../lib/util.ts";
@@ -58,5 +58,5 @@ export async function assessResponse(ctx: Ctx, p: ProviderRow, receiptId: string
   }
   if (sessionIds && !sessionIds.includes(up.session_id)) throw new Error("Unexpected upstream session");
   if (up.result !== "verified" || up.required !== true || claims?.tee_attested?.status !== "asserted" || claims?.zdr?.status !== "asserted") throw new Error("Unverified upstream");
-  return { receipt_id: receiptId, keyset_digest: g.keysetDigest, response_hash_verified: true, request_hash_verified: false, upstream_verified: true, upstream_session_id: typeof up.session_id === "string" && /^[0-9a-f]{64}$/.test(up.session_id) ? up.session_id : null, gpu_attested: claims.gpu_attested?.status === "asserted" };
+  return { receipt_id: receiptId, keyset_digest: g.keysetDigest, response_hash_verified: true, request_hash_verified: false, upstream_verified: true, upstream_session_id: typeof up.session_id === "string" && /^[0-9a-f]{64}$/.test(up.session_id) ? up.session_id : null, gpu_attested: acceleratorClaim<{ status?: unknown }>(claims)?.status === "asserted" };
 }

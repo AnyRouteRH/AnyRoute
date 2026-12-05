@@ -191,7 +191,7 @@ describe("each answer is checked against the gateway's receipt", () => {
       keyset_digest: keysetDigest(keyset()),
       receipt_verified: true,
       upstream: expect.objectContaining({ result: "verified", required: true, model_id: MODEL }),
-      claims: { tee_attested: { status: "asserted", source: "hardware_proven" }, tcb_up_to_date: { status: "asserted", source: "hardware_proven" }, gpu_attested: { status: "asserted", source: "verifier_derived" }, model_weights_provenance: { status: "unknown" }, zdr: null },
+      claims: { tee_attested: { status: "asserted", source: "hardware_proven" }, tcb_up_to_date: { status: "asserted", source: "hardware_proven" }, no_unattested_accelerators: null, gpu_attested: { status: "asserted", source: "verifier_derived" }, model_weights_provenance: { status: "unknown" }, zdr: null },
       gpu_attested: true,
       attested: true,
       constraints: { aci_verified: true, zdr: true },

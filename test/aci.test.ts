@@ -101,6 +101,7 @@ describe("gateway receipts", () => {
     expect(ua.claims).toEqual({
       tee_attested: { status: "asserted", source: "hardware_proven" },
       tcb_up_to_date: { status: "asserted", source: "hardware_proven" },
+      no_unattested_accelerators: null,
       gpu_attested: { status: "asserted", source: "verifier_derived" },
       model_weights_provenance: { status: "unknown" },
       zdr: null,
@@ -128,6 +129,21 @@ describe("gateway receipts", () => {
     const noGpu = checkAciReceipt(receipt({ result: "verified", required: true, session_id: "ab".repeat(32), claims: { ...CLAIMS_OK, gpu_attested: { status: "unknown" } } }), g, ex);
     expect(noGpu.attested).toBe(true);
     expect(noGpu.gpu_attested).toBe(false);
+  });
+  test("the accelerator claim is read as no_unattested_accelerators, or gpu_attested from an older gateway", () => {
+    const { gpu_attested: _, ...base } = CLAIMS_OK;
+    const check = (claims: typeof CLAIMS_OK) => checkAciReceipt(receipt({ result: "verified", required: true, session_id: "ab".repeat(32), claims }), g, ex);
+    const renamed = check({ ...base, no_unattested_accelerators: { status: "asserted", source: "verifier_derived" } });
+    expect(renamed.gpu_attested).toBe(true);
+    expect(renamed.claims.no_unattested_accelerators).toEqual({ status: "asserted", source: "verifier_derived" });
+    expect(renamed.claims.gpu_attested).toBeNull();
+    expect(compactUpstream(renamed)).toMatchObject({ gpu_attested: true });
+    expect(check(CLAIMS_OK).gpu_attested).toBe(true);
+    expect(check({ ...base, no_unattested_accelerators: { status: "refuted" } }).gpu_attested).toBe(false);
+    expect(check(base).gpu_attested).toBe(false);
+    // Both stated: the new name decides.
+    expect(check({ ...CLAIMS_OK, no_unattested_accelerators: { status: "unknown" } }).gpu_attested).toBe(false);
+    expect(check({ ...base, no_unattested_accelerators: { status: "asserted" }, gpu_attested: { status: "refuted" } }).gpu_attested).toBe(true);
   });
   test("a key outside the attested keyset, another keyset, or another version is refused", () => {
     const up = { result: "verified", required: true, session_id: "ab".repeat(32), claims: CLAIMS_OK };

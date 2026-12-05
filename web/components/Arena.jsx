@@ -77,8 +77,8 @@ function ModelPicker({ index, models, ready, value, taken, disabled, onPick }) {
                   <span>{m.name}</span>
                   <small>{taken.has(m.id) && m.id !== value ? "in another lane" : m.id}</small>
                   {m.gpuAttested === true && (
-                    <em className={styles.tag} title="The router’s most recent verified receipt for this model asserted GPU attestation.">
-                      GPU attested
+                    <em className={styles.tag} title="The router’s most recent verified receipt for this model asserted that every GPU or NVSwitch that can see the prompt is attested, or that none is attached.">
+                      Accelerators attested
                     </em>
                   )}
                 </button>

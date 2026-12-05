@@ -177,7 +177,7 @@ const CLAIM_STATE = { asserted: "yes", refuted: "no" };
 const claimState = (claim) => (claim && typeof claim.status === "string" ? CLAIM_STATE[claim.status] || "unknown" : "unknown");
 const CHECK_TEXT = {
   tee: { yes: "TEE attested", no: "TEE not attested", unknown: "TEE status not reported" },
-  gpu: { yes: "GPU attested", no: "GPU not attested", unknown: "GPU status not reported" },
+  gpu: { yes: "Accelerators attested", no: "Accelerators not attested", unknown: "Accelerator status not reported" },
   tcb: { yes: "TCB up to date", no: "TCB out of date", unknown: "TCB status not reported" },
 };
 
@@ -188,7 +188,9 @@ const CHECK_TEXT = {
  *   provider  payload.disclosure is "attested" with an attestation hash and no simulated evidence (and, behind an
  *             aci/1 gateway, the gateway's own receipt shows an attested upstream)
  *   tee, gpu, tcb  the gateway's claims, counted only when the gateway's receipt verified; a receipt that did not
- *             verify establishes no TEE or GPU attestation. Providers without a gateway receipt have no such rows.
+ *             verify establishes no TEE or accelerator attestation. gpu is the accelerator claim
+ *             (no_unattested_accelerators, or gpu_attested from an older gateway): every GPU or NVSwitch that can see
+ *             the prompt is attested, or none is attached. Providers without a gateway receipt have no such rows.
  * Returns null when there is no signed receipt to read.
  */
 export function proofFromReceipt(receipt) {
@@ -202,7 +204,7 @@ export function proofFromReceipt(receipt) {
   if (ua) {
     const verified = ua.receipt_verified === true;
     const tee = verified ? claimState(ua.claims?.tee_attested) : "no";
-    const gpu = !verified ? "no" : ua.gpu_attested === true ? "yes" : claimState(ua.claims?.gpu_attested) === "unknown" ? "unknown" : "no";
+    const gpu = !verified ? "no" : ua.gpu_attested === true ? "yes" : claimState(ua.claims?.no_unattested_accelerators ?? ua.claims?.gpu_attested) === "unknown" ? "unknown" : "no";
     const tcb = verified ? claimState(ua.claims?.tcb_up_to_date) : "unknown";
     checks.push({ key: "tee", state: tee, text: CHECK_TEXT.tee[tee] }, { key: "gpu", state: gpu, text: CHECK_TEXT.gpu[gpu] }, { key: "tcb", state: tcb, text: CHECK_TEXT.tcb[tcb] });
   }

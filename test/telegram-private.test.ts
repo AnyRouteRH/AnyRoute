@@ -143,7 +143,7 @@ describe("/models and /model", () => {
     expect(routed.map((r) => r.path)).toContain("/api/v1/models?lane=attested");
     expect(listed).toContain("Models with a proven enclave");
     expect(listed).toContain(`${GW_MODEL}\n  $1.00 in, $2.00 out per 1M tokens · attested`);
-    expect(listed).not.toContain("GPU");
+    expect(listed).not.toContain("accelerators attested");
     expect(listed).not.toContain(PLAIN.slug);
     // The plain search still lists everything and adds no attested label.
     const plain = await say(user, "/models gwtest");
@@ -157,7 +157,7 @@ describe("/models and /model", () => {
     await say(user, "hello");
     await fx.h.ctx.catalog.refresh();
     fresh();
-    expect(await say(user, "/models attested")).toContain(`per 1M tokens · attested · GPU`);
+    expect(await say(user, "/models attested")).toContain(`per 1M tokens · attested · accelerators attested`);
     // A search narrows it; a search with no attested match says so.
     expect(await say(user, "/models attested gateway")).toContain(GW_MODEL);
     expect(await say(user, "/models attested plain")).toContain("No model with a proven enclave matches that search.");
@@ -213,7 +213,7 @@ describe("chatting in private mode", () => {
     const reply = await say(user, "tell me something");
     expect(chatBodies()).toEqual([{ model: GW_MODEL, messages: [{ role: "user", content: "tell me something" }], max_tokens: 2048, provider: { lane: "attested" } }]);
     expect(reply).toStartWith("hello from the gateway\n\n");
-    const m = new RegExp(`^${GW_MODEL} · \\$([0-9.]+) · [0-9.]+s · attested · GPU · receipt (\\S+)/api/v1/receipts/(gen-[\\w-]+) · verify (\\S+)/verify\\?p=gw$`).exec(footerOf(reply));
+    const m = new RegExp(`^${GW_MODEL} · \\$([0-9.]+) · [0-9.]+s · attested · accelerators attested · receipt (\\S+)/api/v1/receipts/(gen-[\\w-]+) · verify (\\S+)/verify\\?p=gw$`).exec(footerOf(reply));
     expect(m).not.toBeNull();
     expect(m![2]).toBe(site());
     expect(m![4]).toBe(site());
@@ -242,7 +242,7 @@ describe("chatting in private mode", () => {
     fx.state.claims = { ...CLAIMS_OK, gpu_attested: { status: "unknown" } };
     const footer = footerOf(await say(user, "and now?"));
     expect(footer).toContain(" · attested · receipt ");
-    expect(footer).not.toContain("GPU");
+    expect(footer).not.toContain("accelerators attested");
     expect(footer).toContain("/verify?p=gw");
   });
 
@@ -348,7 +348,7 @@ describe("the label is taken from the receipt, never assumed", () => {
 
   test("GPU is claimed only when the gateway's receipt check asserts it", () => {
     const base = { lane: "attested", disclosure: "attested" };
-    expect(attestedBadge({ ...base, upstream_attestation: { attested: true, gpu_attested: true } })).toBe("attested · GPU");
+    expect(attestedBadge({ ...base, upstream_attestation: { attested: true, gpu_attested: true } })).toBe("attested · accelerators attested");
     expect(attestedBadge({ ...base, upstream_attestation: { attested: true, gpu_attested: false } })).toBe("attested");
     expect(attestedBadge({ ...base, upstream_attestation: { attested: true, gpu_attested: "yes" } })).toBe("attested");
     expect(attestedBadge(base)).toBe("attested"); // a sidecar provider: attested, no GPU statement
