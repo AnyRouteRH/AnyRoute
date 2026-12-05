@@ -55,7 +55,7 @@ describe("the arena's proof badge on real gateway receipts", () => {
     expect(ua.attested).toBe(true);
     const proof = proofFromReceipt(routerReceipt(ua));
     expect(proof!.attested).toBe(true);
-    expect(proof!.checks.find((c: { key: string }) => c.key === "gpu")).toMatchObject({ state: "unknown", text: "GPU status not reported" });
+    expect(proof!.checks.find((c: { key: string }) => c.key === "gpu")).toMatchObject({ state: "unknown", text: "Accelerator status not reported" });
   });
   test("TCB out of date is shown as such", () => {
     const ua = checkAciReceipt(gatewayReceipt({ result: "verified", required: true, session_id: "ab".repeat(32), claims: { ...CLAIMS_OK, tcb_up_to_date: { status: "refuted" } } }), gateway, ex);

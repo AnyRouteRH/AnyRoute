@@ -19,16 +19,18 @@ test('a gateway receipt with every claim asserted shows provider, TEE, GPU and T
  assert.equal(proof.attested,true);assert.equal(proof.gateway,true);assert.equal(proof.reason,null);
  assert.equal(proof.provider,'phala-confidential-ai');
  assert.deepEqual(texts(proof),['provider:yes','tee:yes','gpu:yes','tcb:yes']);
- assert.deepEqual(proof.checks.map((c)=>c.text),['Provider attested','TEE attested','GPU attested','TCB up to date']);
+ assert.deepEqual(proof.checks.map((c)=>c.text),['Provider attested','TEE attested','Accelerators attested','TCB up to date']);
 });
 
 test('GPU attested comes from upstream_attestation.gpu_attested and is never assumed',()=>{
  const off=proofFromReceipt(receipt({},upstream({gpu_attested:false,claims:claims({gpu_attested:{status:'unknown'}})})));
  assert.equal(off.attested,true,'the answer is still attested; only the GPU claim is missing');
  assert.deepEqual(texts(off),['provider:yes','tee:yes','gpu:unknown','tcb:yes']);
- assert.equal(off.checks[2].text,'GPU status not reported');
+ assert.equal(off.checks[2].text,'Accelerator status not reported');
  const refuted=proofFromReceipt(receipt({},upstream({gpu_attested:false,claims:claims({gpu_attested:{status:'refuted'}})})));
- assert.equal(refuted.checks[2].state,'no');assert.equal(refuted.checks[2].text,'GPU not attested');
+ assert.equal(refuted.checks[2].state,'no');assert.equal(refuted.checks[2].text,'Accelerators not attested');
+ const renamed=proofFromReceipt(receipt({},upstream({gpu_attested:false,claims:claims({gpu_attested:null,no_unattested_accelerators:{status:'refuted'}})})));
+ assert.equal(renamed.checks[2].state,'no','no_unattested_accelerators is read before gpu_attested');
  const absent=proofFromReceipt(receipt({},upstream({gpu_attested:false,claims:claims({gpu_attested:null})})));
  assert.equal(absent.checks[2].state,'unknown');
  const inconsistent=proofFromReceipt(receipt({},upstream({gpu_attested:false})));

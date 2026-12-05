@@ -192,8 +192,9 @@ export function modelJson(ctx: Ctx, m: ModelRow) {
 }
 
 /**
- * For the attested lane: whether the latest verified gateway receipt for this model asserted GPU attestation
- * (providers/aci.ts), counted only while the provider that served it is attested now. null: no receipt recorded.
+ * For the attested lane: whether the latest verified gateway receipt for this model asserted its accelerator claim
+ * (providers/aci.ts acceleratorClaim: every GPU or NVSwitch that can see the prompt is attested, or none is attached),
+ * counted only while the provider that served it is attested now. null: no receipt recorded.
  */
 function gpuAttested(ctx: Ctx, m: ModelRow) {
   const rec = ctx.catalog.gpuAttested.get(m.id);
@@ -224,7 +225,7 @@ export function modelsRoutes(app: Hono, ctx: Ctx) {
       .filter((m) => !lane || m.lanes.includes(lane))
       .filter((m) => !variants || variants.has(m.variant))
       .sort((a, b) => b.created - a.created || a.id.localeCompare(b.id))
-      // The attested lane also says, per model, whether GPU attestation was seen (gateway receipts).
+      // The attested lane also says, per model, what the latest gateway receipt said in its accelerator claim.
       .map((m) => (lane === "attested" || lane === "unlinkable" ? { ...m, ...gpuAttested(ctx, ctx.catalog.models.get(m.id)!) } : m));
     return c.json({ data });
   };

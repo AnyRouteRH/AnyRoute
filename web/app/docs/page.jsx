@@ -209,7 +209,7 @@ const privacyExample = {
       "Your IP address: seen by AnyRoute's servers when you connected; not saved with this answer.",
       "Paid with: an API key's balance. The receipt names the key by its hash.",
       "Kept: token counts, cost, timing and hashes of the request and reply. Not kept: the prompt or the reply text.",
-      "Hardware: attested (Intel TDX with GPU attestation), checked from the gateway's signed receipt."
+      "Hardware: attested (Intel TDX, accelerators attested), checked from the gateway's signed receipt."
     ],
     "short": "Read by: router + proven enclave · IP: seen, not saved · Paid: API key balance",
     "verify_url": "https://router.example/verify?r=gen-1790461071-M1D5SJxd7YpD5A"
@@ -1570,7 +1570,7 @@ OK  team team_…  42 entries  3 hourly roots  head 9f2c…`}</Code>
           <h3>Keep a prompt with proven enclaves</h3>
           <p>
             list_attested_models lists the models the attested lane can serve now: those with an endpoint whose TEE attestation the router verified itself and whose provider documents no retention. Each carries gpu_attested, true when the latest verified gateway receipt
-            for the model asserted GPU attestation, false when it did not and null before any receipt. chat takes lane (public or attested) and disclosure (none, policy or any) with the meaning of provider.lane and provider.disclosure: on the attested lane the prompt goes only to
+            for the model asserted that every GPU or NVSwitch that can see the prompt is attested, or that none is attached, false when it did not and null before any receipt. chat takes lane (public or attested) and disclosure (none, policy or any) with the meaning of provider.lane and provider.disclosure: on the attested lane the prompt goes only to
             such a provider, and when none can answer the call fails (503 no_attested_endpoint) with nothing sent and nothing charged. The result reports the lane, the disclosure class the signed receipt records and, when the provider is an attested gateway,
             its upstream_attestation (attested, gpu_attested, receipt_verified and a reason when it is not attested). If the gateway’s receipt does not show an attested upstream, the reply is withheld and the error carries the receipt id; the upstream had already produced the answer, so the call is billed.
           </p>
@@ -1586,7 +1586,7 @@ OK  team team_…  42 entries  3 hourly roots  head 9f2c…`}</Code>
             provider’s TLS key, the state of the transparency-log entry for its measurement, and not_checked, the list of what the router does not verify. Attestation shows what code is running, not what a provider does with a prompt. The same record is at GET /api/v1/attestation/:providerId and on the verify page.
           </p>
           <p>
-            The Telegram bot follows the same rule. /private on sends every chat with lane attested, /models attested lists the models with a proven enclave and /model accepts only those while private mode is on. Each answer’s footer says attested, or attested · GPU when the gateway’s receipt asserts GPU attestation,
+            The Telegram bot follows the same rule. /private on sends every chat with lane attested, /models attested lists the models with a proven enclave and /model accepts only those while private mode is on. Each answer’s footer says attested, or attested · accelerators attested when the gateway’s receipt asserts that every GPU or NVSwitch that can see the prompt is attested, or that none is attached,
             taken from the signed receipt, with a link to the provider’s verify page; an answer whose receipt does not show an attested provider is not delivered. When no attested provider can answer, the bot says nothing was sent and nothing was charged.
           </p>
           <h2 id="anthropic">Use Anyroute from Claude Code and the Anthropic SDKs.</h2>

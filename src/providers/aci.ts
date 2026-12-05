@@ -266,8 +266,16 @@ function verifyEd25519(publicKeyHex: string, signatureHex: string, message: stri
 
 /** A typed claim, kept as the gateway states it: status asserted | refuted | unknown, and where it came from. */
 export type AciClaim = { status: string; source?: string };
-export const CLAIM_NAMES = ["tee_attested", "tcb_up_to_date", "gpu_attested", "model_weights_provenance", "zdr"] as const;
+export const CLAIM_NAMES = ["tee_attested", "tcb_up_to_date", "no_unattested_accelerators", "gpu_attested", "model_weights_provenance", "zdr"] as const;
 export type ClaimName = (typeof CLAIM_NAMES)[number];
+
+/**
+ * The accelerator claim: `no_unattested_accelerators`, or `gpu_attested`, its earlier name, from a gateway that
+ * predates the rename. Asserted when every GPU or NVSwitch that can see the plaintext is attested, or none is attached.
+ */
+export function acceleratorClaim<T>(claims: { no_unattested_accelerators?: T | null; gpu_attested?: T | null } | null | undefined): T | null {
+  return claims?.no_unattested_accelerators ?? claims?.gpu_attested ?? null;
+}
 
 /** The compact record that goes into the router's own signed receipt. */
 export type UpstreamAttestation = {
@@ -280,7 +288,7 @@ export type UpstreamAttestation = {
   checks: { signature: boolean; keyset: boolean; request_hash: boolean; response_hash: boolean | null };
   upstream: { result: string | null; required: boolean | null; session_id: string | null; model_id: string | null };
   claims: Record<ClaimName, AciClaim | null>;
-  /** Asserted by the receipt's claims, in a receipt that verified. */
+  /** The accelerator claim (acceleratorClaim) is asserted, in a receipt that verified. Kept under its original name. */
   gpu_attested: boolean;
   /** The response counts as attested: receipt verified, upstream verified and required, tee_attested asserted. */
   attested: boolean;
@@ -315,7 +323,7 @@ export function checkAciReceipt(doc: unknown, g: AciGateway, ex: { requestBody: 
     receipt_verified: false,
     checks: { signature: false, keyset: false, request_hash: false, response_hash: null },
     upstream: { result: null, required: null, session_id: null, model_id: null },
-    claims: { tee_attested: null, tcb_up_to_date: null, gpu_attested: null, model_weights_provenance: null, zdr: null },
+    claims: { tee_attested: null, tcb_up_to_date: null, no_unattested_accelerators: null, gpu_attested: null, model_weights_provenance: null, zdr: null },
     gpu_attested: false,
     attested: false,
   };
@@ -361,7 +369,7 @@ export function checkAciReceipt(doc: unknown, g: AciGateway, ex: { requestBody: 
   } else reasons.push("the receipt records no upstream verification");
 
   const verifiedUpstream = out.upstream.result === "verified" && out.upstream.required === true;
-  out.gpu_attested = out.receipt_verified && out.claims.gpu_attested?.status === "asserted";
+  out.gpu_attested = out.receipt_verified && acceleratorClaim(out.claims)?.status === "asserted";
   out.attested = out.receipt_verified && verifiedUpstream && out.claims.tee_attested?.status === "asserted";
   if (!out.attested) {
     if (out.receipt_verified && !verifiedUpstream) reasons.push(`the upstream was not verified (result ${JSON.stringify(out.upstream.result)}, required ${JSON.stringify(out.upstream.required)})`);
@@ -455,9 +463,9 @@ export async function verifyAciExchange(o: { baseUrl: string; gateway: AciGatewa
 const sessionCache = new Map<string, unknown>();
 const SESSION_CACHE_SIZE = 512;
 
-// ---- GPU attestation, per model, over time ------------------------------------------------------------------
+// ---- The accelerator claim, per model, over time ------------------------------------------------------------
 
-/** What verified gateway receipts have said about a model's GPU attestation. */
+/** What verified gateway receipts have said about a model's accelerator claim (acceleratorClaim). */
 export type GpuAttestedRecord = { provider: string; last: boolean; lastStatus: string | null; lastAt: string; asserted: number; observed: number; firstAt: string };
 const GPU_PREFIX = "aci-gpu:";
 
@@ -471,7 +479,7 @@ export async function loadGpuAttested(db: Db | Tx): Promise<Map<string, GpuAttes
   return out;
 }
 
-/** Record one verified receipt's gpu_attested claim for a model. Receipts that did not verify say nothing. */
+/** Record one verified receipt's accelerator claim for a model. Receipts that did not verify say nothing. */
 export async function recordGpuAttested(db: Db | Tx, modelId: string, providerId: string, ua: UpstreamAttestation, now = new Date()) {
   if (!ua.receipt_verified) return;
   const key = GPU_PREFIX + modelId;
@@ -481,7 +489,7 @@ export async function recordGpuAttested(db: Db | Tx, modelId: string, providerId
   const value: GpuAttestedRecord = {
     provider: providerId,
     last: ua.gpu_attested,
-    lastStatus: ua.claims.gpu_attested?.status ?? null,
+    lastStatus: acceleratorClaim(ua.claims)?.status ?? null,
     lastAt: at,
     asserted: (prev?.asserted ?? 0) + (ua.gpu_attested ? 1 : 0),
     observed: (prev?.observed ?? 0) + 1,

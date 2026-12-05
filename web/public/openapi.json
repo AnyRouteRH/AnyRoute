@@ -33790,7 +33790,7 @@
                   },
                   "gpu_attested": {
                     "type": "boolean",
-                    "description": "true only when the gateway's signed receipt asserted GPU attestation."
+                    "description": "true only when the gateway's signed receipt asserted that every GPU or NVSwitch that can see the prompt is attested, or that none is attached (no_unattested_accelerators, or gpu_attested from an older gateway)."
                   },
                   "verified_by": {
                     "type": [

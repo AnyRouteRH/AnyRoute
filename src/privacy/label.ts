@@ -180,7 +180,7 @@ export function privacyLabel(receipt: unknown, opts: LabelOptions = {}): Privacy
   const withheld: boolean | null = ua && gatewayOk === false ? (lane === "attested" || lane === "unlinkable" || p.private === true ? true : null) : false;
   const reason = (ua ? plain(ua.reason) : null) ?? (simulated ? "a development report, not hardware" : null);
   const tee = enclave ? teeName(opts.teeKind) : null;
-  const teeBits = tee ? `${tee}${gpu ? " with GPU attestation" : ""}` : gpu ? "GPU attestation asserted" : null;
+  const teeBits = tee ? `${tee}${gpu ? ", accelerators attested" : ""}` : gpu ? "accelerators attested" : null;
   const hardware: PrivacyLabel["label"]["hardware"] = fromCache
     ? { attested: false, tee: null, gpu_attested: false, verified_by: null, development_report: false, text: "No provider ran: this answer came from the response cache, so no hardware was involved." }
     : enclave

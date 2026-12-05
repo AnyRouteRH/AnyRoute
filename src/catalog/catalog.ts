@@ -51,7 +51,7 @@ export class Catalog {
   lane = new Map<string, ModelLaneRow>();
   /** Day-zero candidates by lower-cased Hugging Face repository: a model listed for one is held back until it is servable. */
   candidates = new Map<string, { variant: string; status: string }>();
-  /** Per model, what the latest verified gateway receipt said about GPU attestation (providers/aci.ts). */
+  /** Per model, what the latest verified gateway receipt said in its accelerator claim (providers/aci.ts acceleratorClaim). */
   gpuAttested = new Map<string, GpuAttestedRecord>();
   /** Per provider, the log entry and registry transaction of the measurement its attestations bound most recently. */
   manifests = new Map<string, ManifestRef>();

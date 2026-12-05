@@ -44,7 +44,7 @@ export type TgUpdate = { update_id: number; message?: TgMessage; callback_query?
 export type RouterCall = (path: string, init?: RequestInit) => Response | Promise<Response>;
 type Row = { v: 1; key?: string; model?: string; private?: boolean };
 type Lane = "public" | "attested";
-/** `gpu` (attested listing only): the latest verified gateway receipt for the model asserted GPU attestation; null when unknown. */
+/** `gpu` (attested listing only): the latest verified gateway receipt for the model asserted that every GPU or NVSwitch that can see the prompt is attested, or none is attached; null when unknown. */
 type CatalogModel = { id: string; name: string; prompt: string; completion: string; gpu: boolean | null; vision?: boolean };
 /** The parts of a router receipt payload the bot reads. */
 type ReceiptPayload = { provider?: unknown; disclosure?: unknown; lane?: unknown; attestation_simulated?: unknown; upstream_attestation?: { attested?: unknown; gpu_attested?: unknown } };
@@ -102,14 +102,15 @@ const perMillion = (v: string) => {
 /**
  * The label a private-mode answer may carry, from its signed receipt only: the router asked to serve it under the
  * attested lane, served it under the attested class and, for an attested gateway, its receipt check shows the
- * upstream as attested. null means the receipt does not show that. "GPU" only when the gateway's receipt asserts GPU attestation.
+ * upstream as attested. null means the receipt does not show that. "accelerators attested" only when the gateway's receipt
+ * asserts that every GPU or NVSwitch that can see the prompt is attested, or none is attached.
  */
 export function attestedBadge(p: ReceiptPayload | undefined): string | null {
   if (!p || p.lane !== "attested" || p.disclosure !== "attested") return null;
   const ua = p.upstream_attestation;
   if (ua && ua.attested !== true) return null;
   if (p.attestation_simulated === true) return "attested (development report, not hardware)";
-  return ua?.gpu_attested === true ? "attested · GPU" : "attested";
+  return ua?.gpu_attested === true ? "attested · accelerators attested" : "attested";
 }
 const seconds = (ms: number) => (ms < 10_000 ? (ms / 1000).toFixed(1) : Math.round(ms / 1000).toString()) + "s";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -294,7 +295,7 @@ export class TelegramBot {
       return this.send(chat, `"${id}" is not in the live catalog. Try /models followed by a search word.`);
     }
     await this.save(uid, { ...row, v: 1, model: hit.id });
-    return this.send(chat, `Model set to ${hit.id} (${perMillion(hit.prompt)} in, ${perMillion(hit.completion)} out per 1M tokens).${priv ? ` A provider with a router-verified enclave serves it now${hit.gpu ? ", and its latest verified receipt showed GPU attestation" : ""}.` : ""}`);
+    return this.send(chat, `Model set to ${hit.id} (${perMillion(hit.prompt)} in, ${perMillion(hit.completion)} out per 1M tokens).${priv ? ` A provider with a router-verified enclave serves it now${hit.gpu ? ", and its latest verified receipt showed no unattested GPU or NVSwitch" : ""}.` : ""}`);
   }
 
   private async setPrivate(uid: number, chat: number, arg: string) {
@@ -315,7 +316,7 @@ export class TelegramBot {
         chat,
         [
           "Private mode is on. Your messages now go only to providers whose TEE attestation the router has verified and that document no retention. If none can answer, I send nothing and tell you why.",
-          `Each answer ends with "attested" (plus "GPU" when the receipt shows it) taken from its signed receipt, and a link to the provider's verification record. Attestation shows what code is running, not what a provider does with your text; ${this.ctx.cfg.siteUrl}/verify lists what is not checked.`,
+          `Each answer ends with "attested" (plus "accelerators attested" when the receipt shows it) taken from its signed receipt, and a link to the provider's verification record. Attestation shows what code is running, not what a provider does with your text; ${this.ctx.cfg.siteUrl}/verify lists what is not checked.`,
         ].join("\n\n") + note,
       );
     }
@@ -347,7 +348,7 @@ export class TelegramBot {
       if (!attested) return this.send(chat, "No live model matches that search.");
       return this.send(chat, `${models.length ? "No model with a proven enclave matches that search." : "No model has a proven enclave right now."}${row.private === true ? " Private mode is on, so I can't answer until one does; send /private off to allow any provider." : ""}`);
     }
-    const lines = hits.map((x) => `${x.id}\n  ${perMillion(x.prompt)} in, ${perMillion(x.completion)} out per 1M tokens${attested ? ` · attested${x.gpu ? " · GPU" : ""}` : ""}`);
+    const lines = hits.map((x) => `${x.id}\n  ${perMillion(x.prompt)} in, ${perMillion(x.completion)} out per 1M tokens${attested ? ` · attested${x.gpu ? " · accelerators attested" : ""}` : ""}`);
     const head = attested ? [asked ? "Models with a proven enclave (the router verified the provider's TEE attestation):" : "Private mode is on, so these are models with a proven enclave:", ""] : [];
     return this.send(chat, [...head, ...lines, "", "Pick one with /model <id>."].join("\n"));
   }

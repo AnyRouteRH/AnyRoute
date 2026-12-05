@@ -75,7 +75,7 @@ describe("the label, from a receipt alone", () => {
   test("attested lane through an attested gateway: its signed receipt is what was checked, and GPU attestation is only claimed when asserted", () => {
     const l = privacyLabel(receipt({ lane: "attested", disclosure: "attested", provider: "gw", upstream_attestation: GATEWAY_UA }), { teeKind: "tdx" });
     expect(l.label.hardware).toMatchObject({ attested: true, tee: "Intel TDX", gpu_attested: true, verified_by: "gateway_receipt" });
-    expect(l.summary[4]).toBe("Hardware: attested (Intel TDX with GPU attestation), checked from the gateway's signed receipt.");
+    expect(l.summary[4]).toBe("Hardware: attested (Intel TDX, accelerators attested), checked from the gateway's signed receipt.");
     const cpuOnly = privacyLabel(receipt({ lane: "attested", disclosure: "attested", provider: "gw", upstream_attestation: { ...GATEWAY_UA, gpu_attested: false } }), { teeKind: "tdx" });
     expect(cpuOnly.label.hardware.gpu_attested).toBe(false);
     expect(cpuOnly.summary[4]).toBe("Hardware: attested (Intel TDX), checked from the gateway's signed receipt.");
@@ -484,7 +484,7 @@ describe("the label through the router", () => {
     expect(l.label.hardware).toMatchObject({ attested: true, tee: "Intel TDX", gpu_attested: true, verified_by: "gateway_receipt" });
     expect(l.label.stored.cache).toBe("never");
     expect(l.label.network.hidden).toBe(false);
-    expect(l.summary[4]).toBe("Hardware: attested (Intel TDX with GPU attestation), checked from the gateway's signed receipt.");
+    expect(l.summary[4]).toBe("Hardware: attested (Intel TDX, accelerators attested), checked from the gateway's signed receipt.");
     expect(l.short).toBe("Read by: router + proven enclave · IP: seen, not saved · Paid: API key balance");
   });
 

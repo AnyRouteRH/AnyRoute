@@ -137,7 +137,7 @@ const TOOLS = [
     name: "list_attested_models",
     title: "List models with a proven enclave",
     description:
-      "List the models that have at least one endpoint the router currently serves under attested retention with a fresh TEE attestation it verified itself (the attested lane), with context length, price per 1M tokens and gpu_attested: true when the latest verified gateway receipt for the model asserted GPU attestation, false when it did not, null when no receipt has been recorded. Attestation shows what is running, not what it does with data; verify_provider lists what is not checked. Needs no API key.",
+      "List the models that have at least one endpoint the router currently serves under attested retention with a fresh TEE attestation it verified itself (the attested lane), with context length, price per 1M tokens and gpu_attested: true when the latest verified gateway receipt for the model asserted that every GPU or NVSwitch that can see the prompt is attested, or none is attached, false when it did not, null when no receipt has been recorded. Attestation shows what is running, not what it does with data; verify_provider lists what is not checked. Needs no API key.",
     inputSchema: {
       type: "object",
       properties: {
@@ -302,7 +302,7 @@ export function mcpRoutes(app: Hono, ctx: Ctx) {
       total: hits.length,
       returned: models.length,
       models,
-      gpu_attested_means: "true: the latest verified gateway receipt for this model asserted GPU attestation; false: it did not; null: no receipt recorded yet.",
+      gpu_attested_means: "true: the latest verified gateway receipt for this model asserted that every GPU or NVSwitch that can see the prompt is attested, or none is attached (a CPU-only model counts); false: it did not; null: no receipt recorded yet.",
       attested_means: "The router verified the endpoint's TEE attestation itself and the provider documents no retention. It shows what is running, not what it does with data; see verify_provider for what is not checked.",
     });
   };
